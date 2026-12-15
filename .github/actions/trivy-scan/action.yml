@@ -19,7 +19,9 @@ runs:
   using: composite
   steps:
     - name: Trivy report (HIGH + CRITICAL, never fails)
-      uses: aquasecurity/trivy-action@0.28.0
+      # v-prefixed tag: the old unprefixed tags (e.g. 0.28.0) were removed after the Trivy supply-chain
+      # compromise (GHSA-69fq-xp46-6x23). Do not set `version: latest`; keep the action's pinned Trivy.
+      uses: aquasecurity/trivy-action@v0.36.0
       with:
         input: ${{ inputs.image-tar }}
         format: json
@@ -51,7 +53,8 @@ runs:
         fi
 
     - name: Gate on CRITICAL vulnerabilities
-      uses: aquasecurity/trivy-action@0.28.0
+      # Same pinned release as above. This step is the gate: exit-code 1 fails the job on CRITICAL.
+      uses: aquasecurity/trivy-action@v0.36.0
       with:
         input: ${{ inputs.image-tar }}
         format: table
