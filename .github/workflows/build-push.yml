@@ -76,7 +76,7 @@ jobs:
 
       # Tests run in maven-build.yml; this job only produces the runnable jar.
       - name: Build jar
-        run: ./mvnw -B -ntp -pl spring-petclinic-${{ matrix.service }} -am package -DskipTests
+        run: mvn -B -ntp -pl spring-petclinic-${{ matrix.service }} -am package -DskipTests
 
       - name: Set up QEMU (arm64 emulation)
         uses: docker/setup-qemu-action@v3
