@@ -1,0 +1,60 @@
+name: Trivy image scan gate
+description: >
+  Scan a saved image tarball BEFORE it is pushed. Writes a JSON report (uploaded as an artifact),
+  warns about HIGH findings, and fails the job on any CRITICAL finding not in the ignore file.
+
+inputs:
+  image-tar:
+    description: Path to an image tarball (docker save)
+    required: true
+  name:
+    description: Short name used for the report/artifact (the service)
+    required: true
+  ignore-file:
+    description: Trivy ignore file listing accepted CVEs (the allowlist)
+    required: false
+    default: .github/trivy/.trivyignore
+
+runs:
+  using: composite
+  steps:
+    - name: Trivy report (HIGH + CRITICAL, never fails)
+      uses: aquasecurity/trivy-action@0.28.0
+      with:
+        input: ${{ inputs.image-tar }}
+        format: json
+        output: trivy-${{ inputs.name }}.json
+        severity: HIGH,CRITICAL
+        trivyignores: ${{ inputs.ignore-file }}
+        exit-code: "0"
+
+    - name: Upload scan report
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: trivy-${{ inputs.name }}
+        path: trivy-${{ inputs.name }}.json
+        if-no-files-found: warn
+        retention-days: 30
+
+    - name: Warn about HIGH findings
+      shell: bash
+      env:
+        REPORT: trivy-${{ inputs.name }}.json
+        NAME: ${{ inputs.name }}
+      run: |
+        high=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="HIGH")] | length' "$REPORT")
+        crit=$(jq '[.Results[]?.Vulnerabilities[]? | select(.Severity=="CRITICAL")] | length' "$REPORT")
+        echo "$NAME: $crit CRITICAL, $high HIGH (after allowlist)"
+        if [ "$high" -gt 0 ]; then
+          echo "::warning title=Trivy HIGH findings in $NAME::$high HIGH vulnerabilities (not blocking). See the trivy-$NAME artifact."
+        fi
+
+    - name: Gate on CRITICAL vulnerabilities
+      uses: aquasecurity/trivy-action@0.28.0
+      with:
+        input: ${{ inputs.image-tar }}
+        format: table
+        severity: CRITICAL
+        trivyignores: ${{ inputs.ignore-file }}
+        exit-code: "1"

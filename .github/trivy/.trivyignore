@@ -1,0 +1,5 @@
+# Trivy allowlist: CVEs the team has reviewed and accepted. One ID per line.
+# Every entry needs a comment with the reason, an owner and an expiry date, e.g.
+#   CVE-2024-12345 exp:2027-03-31   # not reachable: library only used at build time (owner: platform team)
+# The `exp:` form makes the entry stop applying after that date, so accepted risk gets re-reviewed.
+# Only CRITICAL findings block the pipeline; HIGH findings only produce warnings.
